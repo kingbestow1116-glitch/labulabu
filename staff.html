@@ -235,7 +235,7 @@
                   <label class="form-label">派發原因 (選填)</label>
                   <input type="text" id="staffCouponReason" class="form-control form-control-sm" placeholder="例如：補償、活動贈送">
                 </div>
-                <button class="btn btn-success w-100 fw-bold py-2 shadow-sm" style="font-size: 0.9rem;" onclick="staffGrantCouponToMember()">➕ 確認派發 ($0可送出)</button>
+                <button type="button" class="btn btn-success w-100 fw-bold py-2 shadow-sm" style="font-size: 0.9rem;" onclick="staffGrantCouponToMember()">➕ 確認派發 ($0可送出)</button>
               </div>
             </div>
           </div>
@@ -280,7 +280,7 @@
                   <label class="form-label">備註原因</label>
                   <input type="text" id="transReason" class="form-control form-control-sm" placeholder="選填原因">
                 </div>
-                <button class="btn btn-success w-100 fw-bold py-2 shadow-sm" style="font-size: 0.95rem;" onclick="submitTransaction()">🚀 確認執行</button>
+                <button id="btnSubmitTx" class="btn btn-success w-100 fw-bold py-2 shadow-sm" style="font-size: 0.95rem;" onclick="submitTransaction(this)">🚀 確認執行</button>
                 <div class="text-center mt-1" style="min-height: 18px;">
                   <span id="transResultMsg" class="fw-bold small"></span>
                 </div>
@@ -291,6 +291,100 @@
       </div>
     </div>
     
+    <!-- 1.5 會員點數異動歷史紀錄分頁 -->
+    <div id="pagePointLogs" class="page-section">
+      <div class="card shadow-sm mb-2 border-success">
+        <div class="card-header bg-success text-white fw-bold py-2 px-3">
+          ➕ 會員點數異動歷史紀錄查詢（所有類型，每頁 200 筆）
+        </div>
+        <div class="card-body py-2 px-3">
+          <!-- 第一列：整月查詢（預設本月） -->
+          <div class="row g-2 align-items-end mb-2 pb-2 border-bottom">
+            <div class="col-md-6 col-12">
+              <label class="form-label small fw-bold mb-1">📅 依月份查詢（預設查詢本月整月）</label>
+              <input type="month" id="pointLogMonth" class="form-control form-control-sm">
+            </div>
+            <div class="col-md-6 col-12 d-grid">
+              <button class="btn btn-primary btn-sm fw-bold py-2" onclick="queryPointAddLogsByMonth(1)">📆 查詢整月紀錄</button>
+            </div>
+          </div>
+                    <!-- 第二列：精準日期 / 會員序號查詢（含各自清除鈕） -->
+          <div class="row g-2 align-items-end">
+            <div class="col-md-4 col-12">
+              <label class="form-label small fw-bold mb-1">🎯 指定日期（月＋日）</label>
+              <div class="input-group input-group-sm">
+                <input type="date" id="pointLogDate" class="form-control form-control-sm">
+                <button type="button" class="btn btn-outline-secondary fw-bold text-dark" onclick="clearPointLogDate()" title="清除日期">清除</button>
+              </div>
+            </div>
+            <div class="col-md-4 col-12">
+              <label class="form-label small fw-bold mb-1">👤 會員序號 (member_id)</label>
+              <div class="input-group input-group-sm">
+                <input type="text" id="pointLogMemberId" class="form-control form-control-sm" placeholder="例如：M00001" onkeyup="if(event.key==='Enter') queryPointAddLogsExact(1)">
+                <button type="button" class="btn btn-outline-secondary fw-bold text-dark" onclick="clearPointLogMemberId()" title="清除會員序號">清除</button>
+              </div>
+            </div>
+            <div class="col-md-4 col-12 d-grid">
+              <button type="button" class="btn btn-success btn-sm fw-bold py-2" onclick="queryPointAddLogsExact(1)">🔍 查詢紀錄</button>
+            </div>
+          </div>
+          <div class="small text-muted mt-1">
+            💡 提示：只選日期＝查當天全部紀錄；只填會員序號＝查該會員全部紀錄；同時填寫日期與會員序號＝精準查該會員當天紀錄。
+          </div>
+        </div>
+      </div>
+      <!-- 總和統計列（放在分頁清單之上） -->
+      <div class="row g-2 mb-2">
+        <div class="col-md-6 col-12">
+          <div class="card bg-primary text-white shadow-sm">
+            <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+              <span class="fw-bold">💵 查詢消費金額總和</span>
+              <span class="fs-5 fw-bold" id="pointLogsTotalSpent">$0</span>
+            </div>
+          </div>
+        </div>
+        <div class="col-md-6 col-12">
+          <div class="card bg-success text-white shadow-sm">
+            <div class="card-body py-2 px-3 d-flex justify-content-between align-items-center">
+              <span class="fw-bold">➕ 查詢總添加點數</span>
+              <span class="fs-5 fw-bold" id="pointLogsTotalAdded">0 幣</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      <!-- 紀錄列表 -->
+      <div class="card shadow-sm mb-2">
+        <div class="card-header bg-dark text-white py-1 px-3 d-flex justify-content-between align-items-center">
+          <span class="small fw-bold" id="pointLogStatusText">共 0 筆紀錄</span>
+          <div class="d-flex align-items-center gap-2">
+            <button class="btn btn-outline-light btn-sm py-0 px-2" id="btnPrevPointPage" onclick="changePointLogPage(-1)" disabled>◀ 上一頁</button>
+            <span class="small" id="pointLogPageInfo">第 1 / 1 頁</span>
+            <button class="btn btn-outline-light btn-sm py-0 px-2" id="btnNextPointPage" onclick="changePointLogPage(1)" disabled>下一頁 ▶</button>
+          </div>
+        </div>
+        <div class="card-body p-0">
+          <div class="table-responsive" style="max-height: 460px; overflow-y: auto;">
+            <table class="table table-sm table-striped table-bordered text-center align-middle m-0" style="font-size: 0.78rem;">
+              <thead class="table-light sticky-top">
+                <tr>
+                  <th>流水號</th>
+                  <th>會員序號</th>
+                  <th>姓名</th>
+                  <th>類型</th>
+                  <th>消費金額</th>
+                  <th>點數異動</th>
+                  <th>說明</th>
+                  <th>發生時間</th>
+                </tr>
+              </thead>
+              <tbody id="pointLogsTbody">
+                <tr><td colspan="8" class="text-muted py-3">請選擇月份或指定條件查詢</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
     <!-- 2. 🎲 抽獎活動開獎管理分頁 -->
     <div id="pageAdminLottery" class="page-section">
       <div class="row g-3">
@@ -884,6 +978,7 @@
 </div>
 <div id="posBottomNav" class="pos-nav d-none justify-around text-center">
   <button class="pos-nav-btn active" onclick="posNav('PosMain', this)">💳 會員交易</button>
+  <button class="pos-nav-btn" onclick="posNav('PointLogs', this)">➕ 加點紀錄</button>
   <button class="pos-nav-btn" onclick="posNav('AdminLottery', this)" id="navLottery">🎲 抽獎開獎<br><span style="font-size:0.6rem; color:#d9534f;">🔒 高管</span></button>
   <button class="pos-nav-btn" onclick="posNav('AdminAuction', this)" id="navAuction">🔨 拍賣結標<br><span style="font-size:0.6rem; color:#d9534f;">🔒 高管</span></button>
   <button class="pos-nav-btn" onclick="posNav('AdminPanel', this)" id="navPanel">⚙️ 後台管理<br><span style="font-size:0.6rem; color:#d9534f;">🔒 高管</span></button>
@@ -1239,11 +1334,7 @@ function handleVideoEndedOrSkipped() {
     let month = String(now.getMonth() + 1).padStart(2, '0');
     let monthInput = document.getElementById('analyticsMonthInput');
     if (monthInput && !monthInput.value) monthInput.value = `${year}-${month}`;
-    let savedExtraCoins = localStorage.getItem('raibu_pos_extra_coins');
-    if (savedExtraCoins !== null) document.getElementById('transExtraCoins').value = savedExtraCoins;
-    document.getElementById('transExtraCoins').addEventListener('input', function() {
-      localStorage.setItem('raibu_pos_extra_coins', this.value);
-    });
+
   };
   
   async function verifyAdmin() {
@@ -1419,7 +1510,12 @@ function handleVideoEndedOrSkipped() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
   
-  async function submitTransaction() {
+  let isSubmittingTx = false;
+  let pendingTxKey = '';
+  let pendingTxRequestId = '';
+
+  async function submitTransaction(btnEl) {
+    if (isSubmittingTx) return;
     if (!currentMemberId) return showCustomAlert('請先搜尋並選擇會員！', 'info');
     let type = document.getElementById('transType').value;
     let amount = document.getElementById('transAmount').value;
@@ -1427,21 +1523,58 @@ function handleVideoEndedOrSkipped() {
     let extraAddCoins = document.getElementById('transExtraCoins').value;
     let reason = document.getElementById('transReason').value;
     if (!amount || Number(amount) <= 0) return showCustomAlert('請輸入有效的金額！', 'info');
-    let res = await callApi('/api/pos/transaction', 'POST', {
-      memberId: currentMemberId, type, amount: Number(amount), multiplier: Number(multiplier), extraAddCoins: Number(extraAddCoins) || 0, reason
-    });
+
+    const txKey = `${currentMemberId}|${type}|${amount}|${multiplier}|${extraAddCoins}|${reason}`;
+    if (txKey !== pendingTxKey) {
+      pendingTxKey = txKey;
+      pendingTxRequestId = `tx_${currentMemberId}_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    }
+
+    const btn = btnEl || document.getElementById('btnSubmitTx');
+    const origHtml = btn ? btn.innerHTML : '';
+    isSubmittingTx = true;
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '⏳ 處理中...';
+    }
+
     let msgEl = document.getElementById('transResultMsg');
-    msgEl.innerText = res.message;
-    msgEl.className = res.success ? 'fw-bold small text-success' : 'fw-bold small text-danger';
-    if (res.success) {
-      document.getElementById('mPoints').innerText = res.newPoints + ' 幣';
-      document.getElementById('mSpent').innerText = '$' + res.newSpent;
-      document.getElementById('transAmount').value = '';
-      document.getElementById('transReason').value = '';
-      loadRecentStoreLogs();
-      showCustomAlert(res.message, 'success');
-    } else {
-      showCustomAlert(res.message, 'fail');
+    msgEl.innerText = '處理中，請勿重複點擊...';
+    msgEl.className = 'fw-bold small text-muted';
+
+    try {
+      let res = await callApi('/api/pos/transaction', 'POST', {
+        memberId: currentMemberId,
+        type,
+        amount: Number(amount),
+        multiplier: Number(multiplier),
+        extraAddCoins: Number(extraAddCoins) || 0,
+        reason,
+        requestId: pendingTxRequestId
+      });
+      msgEl.innerText = res.message || (res.success ? '完成' : '失敗');
+      msgEl.className = res.success ? 'fw-bold small text-success' : 'fw-bold small text-danger';
+      if (res.success) {
+        pendingTxKey = '';
+        pendingTxRequestId = '';
+        document.getElementById('mPoints').innerText = res.newPoints + ' 幣';
+        document.getElementById('mSpent').innerText = '$' + res.newSpent;
+        document.getElementById('transAmount').value = '';
+        document.getElementById('transExtraCoins').value = '';
+        document.getElementById('transReason').value = '';
+        loadRecentStoreLogs();
+        showCustomAlert(res.message, 'success');
+      } else {
+        showCustomAlert(res.message || '處理失敗', 'fail');
+      }
+    } finally {
+      setTimeout(() => {
+        isSubmittingTx = false;
+        if (btn) {
+          btn.disabled = false;
+          btn.innerHTML = origHtml || '🚀 確認執行';
+        }
+      }, 400);
     }
   }
   
@@ -2166,6 +2299,7 @@ function handleVideoEndedOrSkipped() {
     if (targetSection) targetSection.classList.add('active');
     if (btn) btn.classList.add('active');
     
+    if (sectionName === 'PointLogs') initAndQueryPointLogsByMonth();
     if (sectionName === 'AdminLottery') loadLotteryManagementData();
     if (sectionName === 'AdminAuction') loadAuctionManagementData();
     if (sectionName === 'Analytics') {
@@ -2209,6 +2343,161 @@ function handleVideoEndedOrSkipped() {
     if (target) target.classList.add('active');
     if (btnEl) btnEl.classList.add('active');
   }
+
+  // 💡 會員點數異動歷史紀錄查詢邏輯（預設整月查詢 + 精準日期／會員序號分開查詢，無過濾條件）
+  let pointLogsCurrentPage = 1;
+  let pointLogsTotalPages = 1;
+  let pointLogsLastMode = 'month';
+  const POINT_LOGS_PAGE_SIZE = 200;
+
+  function getTaiwanCurrentMonth() {
+    const now = new Date();
+    const tw = new Date(now.getTime() + (now.getTimezoneOffset() * 60000) + 8 * 3600000);
+    return tw.toISOString().substring(0, 7); // YYYY-MM
+  }
+
+  function initAndQueryPointLogsByMonth() {
+    const monthEl = document.getElementById('pointLogMonth');
+    if (monthEl && !monthEl.value) {
+      monthEl.value = getTaiwanCurrentMonth();
+    }
+    queryPointAddLogsByMonth(1);
+  }
+
+  async function queryPointAddLogsByMonth(page = 1) {
+    const monthEl = document.getElementById('pointLogMonth');
+    if (!monthEl.value) monthEl.value = getTaiwanCurrentMonth();
+    const month = monthEl.value.trim();
+
+    pointLogsLastMode = 'month';
+    const params = new URLSearchParams({
+      month,
+      page: String(page),
+      pageSize: String(POINT_LOGS_PAGE_SIZE)
+    });
+    await fetchAndRenderPointLogs(params, `${month} 整月`);
+  }
+
+  async function queryPointAddLogsExact(page = 1) {
+    const date = document.getElementById('pointLogDate').value.trim();
+    const memberId = document.getElementById('pointLogMemberId').value.trim();
+
+    if (!date && !memberId) {
+      return showCustomAlert('請至少選擇「指定日期」或輸入「會員序號」再查詢！\n（若要查整月，請點選上方「查詢整月紀錄」）', 'info');
+    }
+
+    pointLogsLastMode = 'exact';
+    const params = new URLSearchParams({
+      page: String(page),
+      pageSize: String(POINT_LOGS_PAGE_SIZE)
+    });
+    if (date) params.set('date', date);
+    if (memberId) params.set('memberId', memberId);
+
+    const labelParts = [];
+    if (date) labelParts.push(date);
+    if (memberId) labelParts.push(memberId);
+    await fetchAndRenderPointLogs(params, labelParts.join(' / '));
+  }
+function formatTaiwanMinute(isoStr) {
+    if (!isoStr) return '-';
+    const s = String(isoStr).trim().replace(' ', 'T').replace(/([+-]\d{2})$/, '$1:00');
+    const d = new Date(/(?:Z|[+-]\d{2}:\d{2})$/i.test(s) ? s : `${s}+08:00`);
+    if (isNaN(d.getTime())) return s.replace('T', ' ').substring(0, 16);
+    const parts = new Intl.DateTimeFormat('sv-SE', {
+      timeZone: 'Asia/Taipei',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', hour12: false
+    }).formatToParts(d);
+    const get = (t) => parts.find(p => p.type === t)?.value || '';
+    return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
+  }
+  async function fetchAndRenderPointLogs(params, label = '') {
+    const tbody = document.getElementById('pointLogsTbody');
+    tbody.innerHTML = '<tr><td colspan="8" class="text-muted py-3">查詢中...</td></tr>';
+    const res = await callApi(`/api/pos/point-add-logs?${params.toString()}`);
+    if (!res.success) {
+      tbody.innerHTML = `<tr><td colspan="8" class="text-danger py-3">${res.message || '查詢失敗'}</td></tr>`;
+      return;
+    }
+    pointLogsCurrentPage = res.page || 1;
+    pointLogsTotalPages = res.totalPages || 1;
+    const prefix = label ? `[${label}] ` : '';
+    document.getElementById('pointLogStatusText').innerText = `${prefix}共 ${res.totalCount || 0} 筆紀錄`;
+    document.getElementById('pointLogPageInfo').innerText = `第 ${pointLogsCurrentPage} / ${pointLogsTotalPages} 頁`;
+    document.getElementById('btnPrevPointPage').disabled = pointLogsCurrentPage <= 1;
+    document.getElementById('btnNextPointPage').disabled = pointLogsCurrentPage >= pointLogsTotalPages;
+
+    const spentSum = Number(res.totalSpentSum) || 0;
+    const addedSum = Number(res.totalAddedPointsSum) || 0;
+    const partialTag = res.isPartialSum ? ' (當頁)' : '';
+    document.getElementById('pointLogsTotalSpent').innerText = `$${spentSum.toLocaleString()}${partialTag}`;
+    document.getElementById('pointLogsTotalAdded').innerText = `${addedSum.toLocaleString()} 幣${partialTag}`;
+
+    const logs = res.logs || [];
+    if (logs.length === 0) {
+      tbody.innerHTML = '<tr><td colspan="8" class="text-muted py-3">查無符合條件的紀錄</td></tr>';
+      return;
+    }
+    tbody.innerHTML = logs.map(l => {
+      const timeStr = formatTaiwanMinute(l.createdAt);
+      const safeMemberId = String(l.memberId || '').replace(/'/g, '');
+      const amt = Number(l.changeAmount) || 0;
+      const amtClass = amt > 0 ? 'text-success' : (amt < 0 ? 'text-danger' : 'text-secondary');
+      const amtText = amt > 0 ? `+${amt.toLocaleString()}` : amt.toLocaleString();
+      return `
+        <tr>
+          <td class="font-monospace">${l.logId || '-'}</td>
+          <td><span class="clickable-id fw-bold" onclick="jumpToPosMember('${safeMemberId}')">${l.memberId || '-'}</span></td>
+          <td>${maskName(l.memberName || '未填寫')}</td>
+          <td><span class="badge bg-secondary">${l.type || '-'}</span></td>
+          <td class="text-end fw-bold text-primary">$${(Number(l.spentAmount) || 0).toLocaleString()}</td>
+          <td class="text-end fw-bold ${amtClass}">${amtText}</td>
+          <td class="text-start" style="max-width: 260px; white-space: normal;">${l.description || ''}</td>
+          <td class="text-nowrap">${timeStr}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  function changePointLogPage(delta) {
+    const nextPage = pointLogsCurrentPage + delta;	
+    if (nextPage < 1 || nextPage > pointLogsTotalPages) return;
+    if (pointLogsLastMode === 'month') {
+      queryPointAddLogsByMonth(nextPage);
+    } else {
+      queryPointAddLogsExact(nextPage);
+    }
+  }
+
+  function clearPointLogDate() {
+    const dateEl = document.getElementById('pointLogDate');
+    const memberEl = document.getElementById('pointLogMemberId');
+    if (dateEl) dateEl.value = '';
+    if (memberEl && memberEl.value.trim()) {
+      queryPointAddLogsExact(1);
+    } else {
+      queryPointAddLogsByMonth(1);
+    }
+  }
+  function clearPointLogMemberId() {
+    const dateEl = document.getElementById('pointLogDate');
+    const memberEl = document.getElementById('pointLogMemberId');
+    if (memberEl) memberEl.value = '';
+    if (dateEl && dateEl.value.trim()) {
+      queryPointAddLogsExact(1);
+    } else {
+      queryPointAddLogsByMonth(1);
+    }
+  }
+  function jumpToPosMember(memberId) {
+    if (!memberId) return;
+    const posBtn = document.querySelector('#posBottomNav .pos-nav-btn');
+    posNav('PosMain', posBtn);
+    fillSearchInput(memberId);
+  }
+
+
 </script>
 </body>
 </html>
